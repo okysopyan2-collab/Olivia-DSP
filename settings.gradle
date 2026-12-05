@@ -1,21 +1,8 @@
-// Konfigurasi manajemen plugin Gradle untuk proyek OliviaDSP
-pluginManagement {
-repositories {
-google()
-gradlePluginPortal()
-mavenCentral()
-}
+// Konfigurasi build tingkat proyek untuk OliviaDSP
+plugins {
+id 'com.android.application' version '8.2.2' apply false
 }
 
-// Konfigurasi resolusi dependensi terpusat untuk semua modul
-dependencyResolutionManagement {
-repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-repositories {
-google()
-mavenCentral()
+tasks.register('clean', Delete) {
+delete rootProject.layout.buildDirectory
 }
-}
-
-// Nama proyek root dan pendaftaran modul aplikasi
-rootProject.name = "OliviaDSP"
-include ':app'
