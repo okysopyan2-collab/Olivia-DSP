@@ -1,6 +1,7 @@
 package com.oky.oliviadsp
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.os.Bundle
@@ -8,9 +9,8 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.appcompat.app.AppCompatActivity
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private var globalEqualizer: Equalizer? = null
     private var globalBassBoost: BassBoost? = null
