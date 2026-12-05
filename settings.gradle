@@ -1,2 +1,27 @@
+// Blok plugins standar yang sesuai dengan resolusi Gradle 8.5 dan AGP 8.2.2
+plugins {
+id 'com.android.application' version '8.2.2' apply false
+}
+
+tasks.register('clean', Delete) {
+delete rootProject.layout.buildDirectory
+}// Mengatur resolusi plugin Android agar mengambil artefak dari Google Maven & Gradle Plugin Portal
+pluginManagement {
+repositories {
+google()
+mavenCentral()
+gradlePluginPortal()
+}
+}
+
+// Mengatur repositori dependensi untuk seluruh sub-proyek (seperti modul :app)
+dependencyResolutionManagement {
+repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+repositories {
+google()
+mavenCentral()
+}
+}
+
 rootProject.name = "OliviaDSP"
 include ':app'
