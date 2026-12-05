@@ -1,6 +1,4 @@
-plugins {
-    id 'com.android.application' version '8.2.2' apply false
-}pluginManagement {
+pluginManagement {
     repositories {
         google()
         gradlePluginPortal()
@@ -15,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "OliviaDSP"
-include ':app'
+include ':app'plugins {
+    id 'com.android.application' version '8.2.2' apply false
+}
