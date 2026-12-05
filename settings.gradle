@@ -1,3 +1,4 @@
+// Konfigurasi manajemen plugin Gradle untuk proyek OliviaDSP
 pluginManagement {
 repositories {
 google()
@@ -6,6 +7,7 @@ mavenCentral()
 }
 }
 
+// Konfigurasi resolusi dependensi terpusat untuk semua modul
 dependencyResolutionManagement {
 repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 repositories {
@@ -14,7 +16,6 @@ mavenCentral()
 }
 }
 
+// Nama proyek root dan pendaftaran modul aplikasi
 rootProject.name = "OliviaDSP"
-include ':app'plugins {
-id 'com.android.application' version '8.2.2' apply false
-}
+include ':app'
