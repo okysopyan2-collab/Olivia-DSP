@@ -8,7 +8,7 @@
         android:allowBackup="true"
         android:label="OLIVIA DSP"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <activity
             android:name=".MainActivity"
             android:exported="true"
