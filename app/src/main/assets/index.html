@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLIVIA - Digital Signal Processor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyan-glow: #00f2fe;
+            --cyan-dim: #084c54;
+            --bg-dark: #0b0e11;
+            --panel-bg: #15191e;
+            --card-bg: #1d2228;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .cyan-frame {
+            border: 1.5px solid var(--cyan-glow);
+            box-shadow: 0 0 12px rgba(0, 242, 254, 0.25), inset 0 0 10px rgba(0, 242, 254, 0.1);
+        }
+
+        .module-card {
+            background: linear-gradient(145deg, #21262d, #161a1f);
+            border: 1px solid #2d353f;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+            transition: all 0.2s ease;
+        }
+
+        .module-card.active {
+            border-color: var(--cyan-glow);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+        }
+
+        .led-green {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #86efac, #16a34a 60%, #052e16);
+            box-shadow: 0 0 8px #22c55e, 0 0 14px rgba(34, 197, 94, 0.6);
+            transition: all 0.2s;
+        }
+
+        .led-off {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #475569, #1e293b 70%);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .vu-meter-face {
+            background: linear-gradient(180deg, #e6d3a7 0%, #d4be8d 100%);
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.5), 0 1px 2px rgba(255,255,255,0.1);
+            border: 2px solid #2a3038;
+        }
+
+        .vu-needle {
+            transform-origin: 50% 88%;
+            transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .fader-track {
+            position: relative;
+            width: 6px;
+            height: 160px;
+            background: #0a0c0e;
+            border-radius: 3px;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.9);
+        }
+
+        .fader-thumb {
+            position: absolute;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 18px;
+            background: linear-gradient(180deg, #3b424c 0%, #1e2227 50%, #111317 100%);
+            border: 1px solid #525c68;
+            border-radius: 3px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.8);
+            cursor: ns-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fader-thumb::after {
+            content: '';
+            width: 16px;
+            height: 2px;
+            background-color: #cbd5e1;
+            border-radius: 1px;
+        }
+
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0e11;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d353f;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--cyan-glow);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4">
+
+    <header class="w-full max-w-[1400px] mx-auto mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 relative">
+            <div class="flex items-center gap-3">
+                <div class="text-[10px] sm:text-xs font-mono-tech tracking-wider text-cyan-400">
+                    EQ 32 &bull; PARAM 5B &bull; MBC 1DB &bull; LIMIT..
+                </div>
+                <button id="audioTestBtn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 flex items-center gap-1.5 transition">
+                    <span id="playIcon">▶</span> <span id="playText">TEST AUDIO</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-3 mx-auto sm:mx-0">
+                <div class="hidden md:flex items-end gap-0.5 h-4" id="headerMiniEq">
+                    <div class="w-1.5 bg-cyan-400/80 h-1.5"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-2.5"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-3.5"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-2"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-4"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-2.5"></div>
+                    <div class="w-1.5 bg-cyan-400/80 h-1.5"></div>
+                </div>
+                <div class="text-center">
+                    <h1 class="font-cyber text-xl sm:text-2xl md:text-3xl tracking-[0.25em] text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]">
+                        OLIVIA
+                    </h1>
+                </div>
+                <span class="text-[10px] font-mono-tech text-cyan-400 tracking-widest self-end mb-1">
+                    By OKY
+                </span>
+            </div>
+
+            <div class="flex items-center">
+                <button id="masterDspBtn" class="flex items-center gap-3 px-4 py-1.5 rounded-full bg-gradient-to-b from-slate-800 to-slate-950 border border-slate-600 shadow-lg hover:border-cyan-400 transition">
+                    <div id="masterDspLed" class="led-green"></div>
+                    <span id="masterDspText" class="text-xs font-bold tracking-wider text-emerald-400">DSP ON</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="w-full h-3 relative hidden sm:block">
+            <svg class="w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 16">
+                <path d="M 0 2 L 150 2 L 170 14 L 830 14 L 850 2 L 1000 2" fill="none" stroke="#00f2fe" stroke-width="2" />
+            </svg>
+        </div>
+    </header>
+
+    <main class="w-full max-w-[1400px] mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <aside class="lg:col-span-3 cyan-frame rounded-xl bg-[#111519] p-2.5 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto">
+            <div id="moduleList" class="flex flex-row lg:flex-col gap-2 w-full"></div>
+        </aside>
+
+        <section class="lg:col-span-9 cyan-frame rounded-xl bg-[#12161b] p-3 flex flex-col gap-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-4 bg-[#1a1f26] border border-slate-700/80 rounded-lg p-2.5 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-[11px] font-semibold tracking-wider text-slate-300" id="graphTitle">CH 1 GRAPHIC</span>
+                        <span class="text-[10px] font-mono-tech text-cyan-400">RTA / CURVE</span>
+                    </div>
+                    <div class="relative w-full h-28 bg-[#12151a] rounded border border-slate-800 overflow-hidden">
+                        <canvas id="eqCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="flex justify-between text-[10px] font-mono-tech text-slate-400 mt-1 px-1">
+                        <span>20 Hz</span>
+                        <span>1 kHz</span>
+                        <span>20 kHz</span>
+                    </div>
+                </div>
+
+                <div class="md:col-span-4 bg-[#1a1f26] border border-slate-700/80 rounded-lg p-2.5 flex items-center justify-center gap-2.5">
+                    <div class="vu-meter-face w-1/2 h-36 rounded-md relative overflow-hidden p-1.5 flex flex-col justify-between">
+                        <span class="text-[10px] font-bold text-slate-800">VU L</span>
+                        <svg viewBox="0 0 120 80" class="w-full h-full">
+                            <path d="M 15 55 A 55 55 0 0 1 82 36" fill="none" stroke="#1e293b" stroke-width="2" />
+                            <path d="M 82 36 A 55 55 0 0 1 105 55" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                            <line x1="20" y1="51" x2="24" y2="56" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="35" y1="42" x2="38" y2="48" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="52" y1="36" x2="53" y2="43" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="68" y1="35" x2="68" y2="42" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="84" y1="38" x2="82" y2="44" stroke="#dc2626" stroke-width="1.5" />
+                            <line x1="98" y1="47" x2="94" y2="52" stroke="#dc2626" stroke-width="1.5" />
+                            <text x="60" y="72" font-size="7" text-anchor="middle" fill="#475569" font-weight="bold">PEAK</text>
+                            <g id="vuNeedleL" class="vu-needle" style="transform: rotate(-38deg);">
+                                <line x1="60" y1="78" x2="60" y2="26" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+                            </g>
+                            <circle cx="60" cy="78" r="5" fill="#1e293b" />
+                        </svg>
+                    </div>
+
+                    <div class="vu-meter-face w-1/2 h-36 rounded-md relative overflow-hidden p-1.5 flex flex-col justify-between">
+                        <span class="text-[10px] font-bold text-slate-800">VU R</span>
+                        <svg viewBox="0 0 120 80" class="w-full h-full">
+                            <path d="M 15 55 A 55 55 0 0 1 82 36" fill="none" stroke="#1e293b" stroke-width="2" />
+                            <path d="M 82 36 A 55 55 0 0 1 105 55" fill="none" stroke="#dc2626" stroke-width="2.5" />
+                            <line x1="20" y1="51" x2="24" y2="56" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="35" y1="42" x2="38" y2="48" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="52" y1="36" x2="53" y2="43" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="68" y1="35" x2="68" y2="42" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="84" y1="38" x2="82" y2="44" stroke="#dc2626" stroke-width="1.5" />
+                            <line x1="98" y1="47" x2="94" y2="52" stroke="#dc2626" stroke-width="1.5" />
+                            <text x="60" y="72" font-size="7" text-anchor="middle" fill="#475569" font-weight="bold">PEAK</text>
+                            <g id="vuNeedleR" class="vu-needle" style="transform: rotate(-38deg);">
+                                <line x1="60" y1="78" x2="60" y2="26" stroke="#0f172a" stroke-width="2" stroke-linecap="round" />
+                            </g>
+                            <circle cx="60" cy="78" r="5" fill="#1e293b" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="md:col-span-4 bg-[#1a1f26] border border-slate-700/80 rounded-lg p-3 flex flex-col justify-between">
+                    <div class="space-y-3 my-auto">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono-tech text-slate-400 w-9">RMS</span>
+                            <div id="rmsMeterBar" class="flex-1 flex gap-1 h-5"></div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono-tech text-slate-400 w-9">PEAK</span>
+                            <div id="peakMeterBar" class="flex-1 flex gap-1 h-5"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[10px] font-mono-tech text-slate-400 pl-12 pr-1 mt-2">
+                        <span>-60</span>
+                        <span>-20</span>
+                        <span>-6</span>
+                        <span>0</span>
+                        <span class="text-red-400">+6</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-[#161b21] border border-slate-800 rounded-lg p-2.5 overflow-x-auto">
+                <div id="channelStripsContainer" class="grid grid-cols-7 min-w-[680px] gap-2 h-full"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toastMsg" class="fixed bottom-4 right-4 bg-slate-900 border border-cyan-400 text-cyan-300 px-4 py-2 rounded-lg text-xs font-mono-tech shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+        System Ready
+    </div>
+
+    <script>
+        const modules = [
+            { id: 'mixer', name: 'MIXER', bypassed: false, icon: 'sliders' },
+            { id: 'equalizer', name: 'EQUALIZER', bypassed: false, icon: 'bars' },
+            { id: 'parametric', name: 'PARAMETRIC', bypassed: false, icon: 'wave' },
+            { id: 'effect', name: 'EFFECT', bypassed: false, icon: 'sparkles' },
+            { id: 'dynamics', name: 'DYNAMICS', bypassed: false, icon: 'waves' },
+            { id: 'presets', name: 'PRESETS', bypassed: false, icon: 'bookmark' },
+            { id: 'signal', name: 'SIGNAL', bypassed: false, icon: 'route' }
+        ];
+
+        const channels = [
+            { id: 'graphic', label: 'GRAPHIC', color: '#22d3ee', mode: 'percent', value: 100, min: 0, max: 100, active: true, selected: true },
+            { id: 'param', label: 'PARAM', color: '#fb923c', mode: 'percent', value: 100, min: 0, max: 100, active: true, selected: false },
+            { id: 'xover', label: 'XOVER', color: '#facc15', mode: 'percent', value: 100, min: 0, max: 100, active: true, selected: false },
+            { id: 'low', label: 'LOW', color: '#4ade80', mode: 'db', value: 1.0, min: -12, max: 12, active: true, selected: false },
+            { id: 'mid', label: 'MID', color: '#60a5fa', mode: 'db', value: 0.5, min: -12, max: 12, active: true, selected: false },
+            { id: 'high', label: 'HIGH', color: '#c084fc', mode: 'db', value: 0.5, min: -12, max: 12, active: true, selected: false },
+            { id: 'bass', label: 'BASS', color: '#f87171', mode: 'db', value: 3.5, min: -12, max: 12, active: true, selected: false }
+        ];
+
+        let masterDspOn = true;
+        let selectedModuleId = 'equalizer';
+        let audioCtx = null;
+        let isPlayingAudio = false;
+        let audioInterval = null;
+        let lowFilter, midFilter, highFilter, bassFilter, masterGain, analyser;
+
+        function renderModules() {
+            const container = document.getElementById('moduleList');
+            container.innerHTML = '';
+
+            const icons = {
+                sliders: `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/></svg>`,
+                bars: `<svg class="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 24 24"><rect x="4" y="10" width="3" height="10" rx="1"/><rect x="10.5" y="5" width="3" height="15" rx="1"/><rect x="17" y="13" width="3" height="7" rx="1"/></svg>`,
+                wave: `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 9-10"/></svg>`,
+                sparkles: `<svg class="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`,
+                waves: `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 8c3-2 6 2 9 0s6 2 11 0M2 12c3-2 6 2 9 0s6 2 11 0M2 16c3-2 6 2 9 0s6 2 11 0"/></svg>`,
+                bookmark: `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 4h14v17l-7-4-7 4V4z"/></svg>`,
+                route: `<svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 12h8"/></svg>`
+            };
+
+            modules.forEach(mod => {
+                const isSelected = mod.id === selectedModuleId;
+                const card = document.createElement('div');
+                card.className = `module-card rounded-lg p-2.5 flex items-center justify-between gap-2 min-w-[210px] lg:min-w-0 cursor-pointer ${isSelected ? 'active' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5 flex-1" onclick="selectModule('${mod.id}')">
+                        <div class="w-8 h-8 rounded bg-[#11161d] border border-cyan-500/30 flex items-center justify-center shadow-inner">
+                            ${icons[mod.icon]}
+                        </div>
+                        <span class="text-xs font-semibold tracking-wider text-slate-200">${mod.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleBypass('${mod.id}', event)" 
+                            class="px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wider border transition ${mod.bypassed ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-[#14181e] border-slate-600 text-slate-400 hover:border-slate-400'}">
+                            BYPASS
+                        </button>
+                        <div class="${(!mod.bypassed && masterDspOn) ? 'led-green' : 'led-off'}"></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectModule(id) {
+            selectedModuleId = id;
+            const mod = modules.find(m => m.id === id);
+            document.getElementById('graphTitle').textContent = `CH 1 ${mod.name}`;
+            renderModules();
+            drawEqCurve();
+            showToast(`Module Selected: ${mod.name}`);
+        }
+
+        function toggleBypass(id, e) {
+            e.stopPropagation();
+            const mod = modules.find(m => m.id === id);
+            mod.bypassed = !mod.bypassed;
+            renderModules();
+            updateAudioDSP();
+            drawEqCurve();
+            showToast(`${mod.name} ${mod.bypassed ? 'BYPASSED' : 'ACTIVE'}`);
+        }
+
+        function renderChannels() {
+            const container = document.getElementById('channelStripsContainer');
+            container.innerHTML = '';
+
+            channels.forEach((ch, idx) => {
+                const strip = document.createElement('div');
+                strip.className = `rounded-lg p-2 flex flex-col items-center justify-between transition ${ch.selected ? 'bg-[#1f262e] border border-cyan-400 shadow-[0_0_10px_rgba(0,242,254,0.2)]' : 'bg-[#1b2026] border border-slate-700/60'}`;
+
+                const normPos = (ch.value - ch.min) / (ch.max - ch.min);
+                const topPercent = (1 - normPos) * 100;
+
+                const readoutText = ch.mode === 'percent' 
+                    ? `${Math.round(ch.value)}%` 
+                    : `${ch.value > 0 ? '+' : ''}${ch.value.toFixed(1).replace('.', ',')} dB`;
+
+                strip.innerHTML = `
+                    <div class="w-full space-y-1.5">
+                        <button onclick="selectChannel(${idx})" class="w-full py-1 rounded text-[10px] font-bold tracking-wider border transition ${ch.selected ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-[#2a3038] border-slate-600 text-slate-300 hover:bg-slate-700'}">
+                            SEL
+                        </button>
+                        <button onclick="toggleChannelActive(${idx})" class="w-full py-1 rounded text-[10px] font-bold tracking-wider border transition ${ch.active ? 'bg-emerald-950/60 border-emerald-500/70 text-emerald-400' : 'bg-[#16191e] border-slate-700 text-slate-500'}">
+                            ${ch.active ? 'ON' : 'MUTE'}
+                        </button>
+                        <div class="text-center text-[11px] font-bold tracking-wider pt-0.5" style="color: ${ch.color}">
+                            ${ch.label}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3 my-2 w-full flex-1">
+                        <div class="flex flex-col items-center">
+                            <span class="text-[8px] font-mono-tech text-slate-500 mb-0.5">VU</span>
+                            <div id="chVu_${idx}" class="flex flex-col-reverse gap-[2px]">
+                                ${Array.from({length: 16}).map((_, ledIdx) => {
+                                    let bg = 'bg-emerald-950';
+                                    if (ledIdx >= 13) bg = 'bg-red-950';
+                                    else if (ledIdx >= 10) bg = 'bg-amber-950';
+                                    return `<div class="w-2 h-1.5 rounded-[1px] ${bg}" data-led="${ledIdx}"></div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <div class="relative flex items-center justify-center h-[160px] px-3" id="faderArea_${idx}">
+                            <div class="absolute inset-y-0 flex flex-col justify-between py-1 pointer-events-none opacity-40">
+                                ${Array.from({length: 9}).map((_, t) => `
+                                    <div class="w-7 flex justify-between">
+                                        <span class="w-1.5 h-[1px] ${t === 4 ? 'bg-amber-400' : 'bg-slate-400'}"></span>
+                                        <span class="w-1.5 h-[1px] ${t === 4 ? 'bg-amber-400' : 'bg-slate-400'}"></span>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <div class="fader-track">
+                                <div id="faderFill_${idx}" class="absolute bottom-0 left-0 right-0 rounded-b" style="height: ${normPos * 100}%; background-color: ${ch.color}; opacity: 0.75;"></div>
+                                <div id="faderThumb_${idx}" class="fader-thumb" style="top: ${topPercent}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="faderVal_${idx}" class="text-[11px] font-mono-tech text-slate-200 tracking-wide">
+                        ${readoutText}
+                    </div>
+                `;
+
+                container.appendChild(strip);
+                attachFaderEvents(idx);
+            });
+        }
+
+        function attachFaderEvents(idx) {
+            const area = document.getElementById(`faderArea_${idx}`);
+            const ch = channels[idx];
+
+            const updateFromClientY = (clientY) => {
+                const rect = area.getBoundingClientRect();
+                let ratio = 1 - ((clientY - rect.top) / rect.height);
+                ratio = Math.max(0, Math.min(1, ratio));
+
+                const rawVal = ch.min + ratio * (ch.max - ch.min);
+                ch.value = ch.mode === 'percent' ? Math.round(rawVal) : Math.round(rawVal * 10) / 10;
+
+                const topPercent = (1 - ratio) * 100;
+                document.getElementById(`faderThumb_${idx}`).style.top = `${topPercent}%`;
+                document.getElementById(`faderFill_${idx}`).style.height = `${ratio * 100}%`;
+
+                const readoutText = ch.mode === 'percent' 
+                    ? `${ch.value}%` 
+                    : `${ch.value > 0 ? '+' : ''}${ch.value.toFixed(1).replace('.', ',')} dB`;
+                document.getElementById(`faderVal_${idx}`).textContent = readoutText;
+
+                drawEqCurve();
+                updateAudioDSP();
+            };
+
+            let isDragging = false;
+
+            area.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                selectChannel(idx, false);
+                updateFromClientY(e.clientY);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                updateFromClientY(e.clientY);
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            area.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                selectChannel(idx, false);
+                updateFromClientY(e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                updateFromClientY(e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+        }
+
+        function selectChannel(idx, reRender = true) {
+            channels.forEach((c, i) => c.selected = (i === idx));
+            if (reRender) renderChannels();
+        }
+
+        function toggleChannelActive(idx) {
+            channels[idx].active = !channels[idx].active;
+            renderChannels();
+            drawEqCurve();
+            updateAudioDSP();
+        }
+
+        function initDigitalMeters() {
+            const rmsContainer = document.getElementById('rmsMeterBar');
+            const peakContainer = document.getElementById('peakMeterBar');
+            const segments = 24;
+
+            [rmsContainer, peakContainer].forEach(container => {
+                container.innerHTML = '';
+                for (let i = 0; i < segments; i++) {
+                    const seg = document.createElement('div');
+                    seg.className = 'flex-1 h-full rounded-[1px] bg-slate-800 transition-colors duration-75';
+                    container.appendChild(seg);
+                }
+            });
+        }
+
+        function drawEqCurve() {
+            const canvas = document.getElementById('eqCanvas');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= w; x += w / 8) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += h / 4) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            ctx.strokeStyle = 'rgba(0, 242, 254, 0.2)';
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+            const eqBypassed = !masterDspOn || modules.find(m => m.id === 'equalizer').bypassed;
+            const bassGain = (!eqBypassed && channels[6].active) ? channels[6].value : 0;
+            const lowGain  = (!eqBypassed && channels[3].active) ? channels[3].value : 0;
+            const midGain  = (!eqBypassed && channels[4].active) ? channels[4].value : 0;
+            const highGain = (!eqBypassed && channels[5].active) ? channels[5].value : 0;
+
+            const midY = h * 0.52;
+            const scale = h * 0.025;
+
+            const points = [
+                { x: 0,        y: h * 0.85 },
+                { x: w * 0.06, y: midY - (bassGain * scale * 1.4) - 14 },
+                { x: w * 0.18, y: midY - (lowGain * scale * 1.2) - 4 },
+                { x: w * 0.35, y: midY + 12 - (lowGain * scale * 0.4) },
+                { x: w * 0.52, y: midY - (midGain * scale * 1.3) - 6 },
+                { x: w * 0.65, y: midY - (midGain * scale * 1.5) - 12 },
+                { x: w * 0.82, y: midY - (highGain * scale * 0.8) + 2 },
+                { x: w * 0.92, y: midY - (highGain * scale * 1.4) - 8 },
+                { x: w,        y: midY - (highGain * scale) - 2 }
+            ];
+
+            ctx.save();
+            ctx.strokeStyle = eqBypassed ? '#64748b' : '#fb923c';
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.shadowColor = eqBypassed ? 'transparent' : 'rgba(251, 146, 60, 0.7)';
+            ctx.shadowBlur = 8;
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.stroke();
+
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, eqBypassed ? 'rgba(100,116,139,0.2)' : 'rgba(251, 146, 60, 0.25)');
+            grad.addColorStop(1, 'rgba(251, 146, 60, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function toggleTestAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                setupAudioGraph();
+            }
+
+            if (isPlayingAudio) {
+                isPlayingAudio = false;
+                clearInterval(audioInterval);
+                document.getElementById('playIcon').textContent = '▶';
+                document.getElementById('playText').textContent = 'TEST AUDIO';
+                showToast('Test Audio Stopped');
+            } else {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                isPlayingAudio = true;
+                document.getElementById('playIcon').textContent = '■';
+                document.getElementById('playText').textContent = 'STOP AUDIO';
+                startGrooveLoop();
+                showToast('Playing Electronic Groove through DSP');
+            }
+        }
+
+        function setupAudioGraph() {
+            bassFilter = audioCtx.createBiquadFilter();
+            bassFilter.type = 'lowshelf';
+            bassFilter.frequency.value = 90;
+
+            lowFilter = audioCtx.createBiquadFilter();
+            lowFilter.type = 'peaking';
+            lowFilter.frequency.value = 250;
+            lowFilter.Q.value = 1.0;
+
+            midFilter = audioCtx.createBiquadFilter();
+            midFilter.type = 'peaking';
+            midFilter.frequency.value = 1500;
+            midFilter.Q.value = 1.0;
+
+            highFilter = audioCtx.createBiquadFilter();
+            highFilter.type = 'highshelf';
+            highFilter.frequency.value = 6000;
+
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.6;
+
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+
+            bassFilter.connect(lowFilter);
+            lowFilter.connect(midFilter);
+            midFilter.connect(highFilter);
+            highFilter.connect(masterGain);
+            masterGain.connect(analyser);
+            analyser.connect(audioCtx.destination);
+
+            updateAudioDSP();
+        }
+
+        function updateAudioDSP() {
+            if (window.AndroidDSP && typeof window.AndroidDSP.updateEqualizer === 'function') {
+                const eqActive = masterDspOn && !modules.find(m => m.id === 'equalizer').bypassed;
+                const bassDb = channels[6].active ? channels[6].value : 0;
+                const lowDb  = channels[3].active ? channels[3].value : 0;
+                const midDb  = channels[4].active ? channels[4].value : 0;
+                const highDb = channels[5].active ? channels[5].value : 0;
+                const masterVol = channels[0].active ? (channels[0].value / 100) : 0;
+                window.AndroidDSP.updateEqualizer(eqActive, bassDb, lowDb, midDb, highDb, masterVol);
+            }
+
+            if (!audioCtx) return;
+            const eqBypassed = !masterDspOn || modules.find(m => m.id === 'equalizer').bypassed;
+
+            bassFilter.gain.value = (!eqBypassed && channels[6].active) ? channels[6].value * 1.5 : 0;
+            lowFilter.gain.value  = (!eqBypassed && channels[3].active) ? channels[3].value * 1.5 : 0;
+            midFilter.gain.value  = (!eqBypassed && channels[4].active) ? channels[4].value * 1.5 : 0;
+            highFilter.gain.value = (!eqBypassed && channels[5].active) ? channels[5].value * 1.5 : 0;
+
+            const graphicLevel = channels[0].active ? (channels[0].value / 100) : 0;
+            masterGain.gain.value = graphicLevel * 0.65;
+        }
+
+        function startGrooveLoop() {
+            let step = 0;
+            const bassNotes = [55, 55, 65.41, 49, 55, 55, 73.42, 65.41];
+
+            const triggerStep = () => {
+                if (!isPlayingAudio) return;
+                const now = audioCtx.currentTime;
+
+                if (step % 2 === 0) {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+                    gain.gain.setValueAtTime(0.8, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(bassFilter);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+
+                const bOsc = audioCtx.createOscillator();
+                const bGain = audioCtx.createGain();
+                bOsc.type = 'sawtooth';
+                bOsc.frequency.setValueAtTime(bassNotes[step % bassNotes.length], now);
+                bGain.gain.setValueAtTime(0.22, now);
+                bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                bOsc.connect(bGain);
+                bGain.connect(bassFilter);
+                bOsc.start(now);
+                bOsc.stop(now + 0.24);
+
+                if (step % 2 === 1) {
+                    const bufferSize = audioCtx.sampleRate * 0.05;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const hp = audioCtx.createBiquadFilter();
+                    hp.type = 'highpass';
+                    hp.frequency.value = 7000;
+
+                    const nGain = audioCtx.createGain();
+                    nGain.gain.setValueAtTime(0.18, now);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+                    noise.connect(hp);
+                    hp.connect(nGain);
+                    nGain.connect(bassFilter);
+                    noise.start(now);
+                }
+
+                step++;
+            };
+
+            triggerStep();
+            audioInterval = setInterval(triggerStep, 230);
+        }
+
+        let peakHold = 0;
+        let peakDecayCounter = 0;
+
+        function animateMeters() {
+            let level = 0;
+
+            if (isPlayingAudio && analyser) {
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteTimeDomainData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    const val = (dataArray[i] - 128) / 128;
+                    sum += val * val;
+                }
+                const rms = Math.sqrt(sum / dataArray.length);
+                level = Math.min(1, rms * 3.2);
+            } else {
+                level = 0.04 + Math.sin(Date.now() / 600) * 0.02;
+            }
+
+            const angleL = -38 + (level * 72);
+            const angleR = -38 + (Math.min(1, level * 0.96) * 72);
+            document.getElementById('vuNeedleL').style.transform = `rotate(${angleL}deg)`;
+            document.getElementById('vuNeedleR').style.transform = `rotate(${angleR}deg)`;
+
+            const totalSegs = 24;
+            const activeRms = Math.round(level * totalSegs);
+
+            if (activeRms >= peakHold) {
+                peakHold = activeRms;
+                peakDecayCounter = 0;
+            } else {
+                peakDecayCounter++;
+                if (peakDecayCounter > 18 && peakHold > 0) peakHold--;
+            }
+
+            const rmsSegs = document.getElementById('rmsMeterBar').children;
+            const peakSegs = document.getElementById('peakMeterBar').children;
+
+            for (let i = 0; i < totalSegs; i++) {
+                if (i < activeRms) {
+                    rmsSegs[i].style.backgroundColor = i >= 20 ? '#ef4444' : (i >= 16 ? '#f59e0b' : '#22c55e');
+                } else {
+                    rmsSegs[i].style.backgroundColor = i >= 20 ? '#3f1d24' : '#1e293b';
+                }
+
+                if (i < activeRms || i === peakHold - 1) {
+                    peakSegs[i].style.backgroundColor = i >= 20 ? '#ef4444' : (i >= 16 ? '#f59e0b' : '#22c55e');
+                } else {
+                    peakSegs[i].style.backgroundColor = i >= 20 ? '#3f1d24' : '#1e293b';
+                }
+            }
+
+            channels.forEach((ch, idx) => {
+                const chVu = document.getElementById(`chVu_${idx}`);
+                if (!chVu) return;
+                const chFactor = ch.active ? (ch.mode === 'percent' ? ch.value / 100 : (ch.value + 12) / 24) : 0;
+                const litLeds = Math.round(level * 16 * (0.5 + chFactor * 0.7));
+
+                Array.from(chVu.children).forEach((led, lIdx) => {
+                    if (lIdx < litLeds) {
+                        led.style.backgroundColor = lIdx >= 13 ? '#ef4444' : (lIdx >= 10 ? '#f59e0b' : '#22c55e');
+                    } else {
+                        led.style.backgroundColor = lIdx >= 13 ? '#3b181c' : (lIdx >= 10 ? '#382a15' : '#132a20');
+                    }
+                });
+            });
+
+            requestAnimationFrame(animateMeters);
+        }
+
+        document.getElementById('masterDspBtn').addEventListener('click', () => {
+            masterDspOn = !masterDspOn;
+            const led = document.getElementById('masterDspLed');
+            const text = document.getElementById('masterDspText');
+
+            if (masterDspOn) {
+                led.className = 'led-green';
+                text.textContent = 'DSP ON';
+                text.className = 'text-xs font-bold tracking-wider text-emerald-400';
+                showToast('OLIVIA DSP Engine Enabled');
+            } else {
+                led.className = 'led-off';
+                text.textContent = 'DSP OFF';
+                text.className = 'text-xs font-bold tracking-wider text-slate-400';
+                showToast('OLIVIA DSP Engine Bypassed');
+            }
+            renderModules();
+            drawEqCurve();
+            updateAudioDSP();
+        });
+
+        document.getElementById('audioTestBtn').addEventListener('click', toggleTestAudio);
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMsg');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 2200);
+        }
+
+        window.onload = () => {
+            renderModules();
+            renderChannels();
+            initDigitalMeters();
+            drawEqCurve();
+            animateMeters();
+        };
+
+        window.addEventListener('resize', drawEqCurve);
+    </script>
+</body>
+</html>
