@@ -1,8 +1,12 @@
-// Konfigurasi build tingkat proyek untuk OliviaDSP
-plugins {
-id 'com.android.application' version '8.2.2' apply false
+// ... existing code ...
+// Konfigurasi manajemen plugin Gradle untuk proyek OliviaDSP
+pluginManagement {
+repositories {
+google()
+gradlePluginPortal()
+mavenCentral()
+}
 }
 
-tasks.register('clean', Delete) {
-delete rootProject.layout.buildDirectory
-}
+// Konfigurasi resolusi dependensi terpusat untuk semua modul
+// ... existing code ...
