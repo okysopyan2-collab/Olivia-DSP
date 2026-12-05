@@ -5,6 +5,7 @@ gradlePluginPortal()
 mavenCentral()
 }
 }
+
 dependencyResolutionManagement {
 repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 repositories {
@@ -12,5 +13,8 @@ google()
 mavenCentral()
 }
 }
+
 rootProject.name = "OliviaDSP"
-include ':app'
+include ':app'plugins {
+id 'com.android.application' version '8.2.2' apply false
+}
